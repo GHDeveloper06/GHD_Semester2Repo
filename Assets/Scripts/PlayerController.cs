@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -64,6 +65,7 @@ public class PlayerController : MonoBehaviour
 
     private bool isGrounded = false;
     private bool isJumping = false;
+    private bool canJump = true;
 
     //[SerializeField] private Vector2 playerInput = new Vector2();
 
@@ -90,8 +92,8 @@ public class PlayerController : MonoBehaviour
         acceleration = maxSpeed / accelerationTime; // a = delta V / delta T
         decceleration = maxSpeed / deccelerationTime;
 
-        gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
-        jumpVelocity = 2 * apexHeight / apexTime;
+        gravity = -1.985f * apexHeight / Mathf.Pow(apexTime, 1.985f);
+        jumpVelocity = 1.985f * apexHeight / apexTime;
         terminalVelocity = gravity;
 
         keyboard = Keyboard.current;
@@ -114,7 +116,7 @@ public class PlayerController : MonoBehaviour
             facing = FacingDirection.right;
         }
 
-        if (jumpAction.WasPressedThisFrame() && isGrounded) 
+        if (jumpAction.WasPressedThisFrame() && canJump)
         {
             isJumping = true;
         }
@@ -181,17 +183,26 @@ public class PlayerController : MonoBehaviour
         {
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+            StartCoroutine(CoyoteTime());
+            //canJump = false;
+            StopCoroutine(CoyoteTime());
         }
         else 
         {
             velocity.y = 0;
         }
 
-        if (isJumping) 
+        if (isJumping)
         {
             velocity.y = jumpVelocity;
             isJumping = false;
+            canJump = false;
         }
+        else if (isJumping == false && isGrounded == true)
+        {
+            canJump = true;
+        }
+        //Debug.Log("isGrounded = " + isGrounded);
     }
 
     private void CheckForGround() 
@@ -232,5 +243,18 @@ public class PlayerController : MonoBehaviour
     public void OnDrawGizmos() 
     {
         Gizmos.DrawWireCube(transform.position + (Vector3)groundCheckOffset, groundCheckSize);
+    }
+
+    IEnumerator CoyoteTime() 
+    {
+        float timer = 0;
+        while (timer < 1f)
+        {
+            timer += 1;
+            //Debug.Log("timer is " + timer);
+            yield return new WaitForSeconds(0.1f);
+            canJump = false;
+        }
+        //Debug.Log("This delays I hope I hope");
     }
 }
