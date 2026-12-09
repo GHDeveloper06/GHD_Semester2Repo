@@ -247,14 +247,11 @@ public class PlayerController : MonoBehaviour
 
     IEnumerator CoyoteTime() 
     {
-        float timer = 0;
-        while (timer < 1f)
-        {
-            timer += 1;
-            //Debug.Log("timer is " + timer);
-            yield return new WaitForSeconds(0.1f);
-            canJump = false;
-        }
+        //float timer = 0;
+
+        yield return new WaitForSeconds(0.1f);
+        canJump = false;
+
         //Debug.Log("This delays I hope I hope");
     }
 }
