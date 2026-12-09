@@ -26,30 +26,13 @@ public class PlayerController : MonoBehaviour
     public float accelerationTime = 0.25f;
     public float deccelerationTime = 0.15f;
 
-
-    //public Vector2 hVelocity = Vector2.zero;
-    //[SerializeField] private float maxSpeed = 5f;
-    //public float movementSpeed = 5;
-    //public float accelerationTime = 0.3f;
-
-
-    //public float deccelerationTime = 0.25f;
-
-
     [Header("Vertical")]
     public float apexHeight = 3f;
     public float apexTime = 0.5f;
 
-    //public float jumpSpeed = 5;
-    //public Vector2 yVelocity = Vector2.zero;
-    //public float jAccelerationTime = 0.05f;
-    //private float jAcceleration;
-    //public float jDeccelerationTime = 0.15f;
-    //private float jDeccleration;
-
     [Header("Ground Checking")]
     public BoxCollider2D bCollider2D;
-    public Vector2 groundCheckOffset = new(0f, -0.65f);
+    public Vector2 groundCheckOffset = new(0f, -0.5f);
     public Vector2 groundCheckSize = new(0.5f, 0.1f);
     public LayerMask groundCheckMask;
 
@@ -60,14 +43,13 @@ public class PlayerController : MonoBehaviour
     private float gravity;
     private float jumpVelocity;
     private float terminalVelocity;
+    private bool groundcheckDelay = false;
 
     private Vector2 velocity;
 
     private bool isGrounded = false;
     private bool isJumping = false;
     private bool canJump = true;
-
-    //[SerializeField] private Vector2 playerInput = new Vector2();
 
     private FacingDirection facing = FacingDirection.right;
 
@@ -101,6 +83,10 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        /*if (groundcheckDelay == false) 
+        {
+            CheckForGround();
+        }*/
         CheckForGround();
 
         playerInput = moveAction.ReadValue<Vector2>();
@@ -118,28 +104,11 @@ public class PlayerController : MonoBehaviour
 
         if (jumpAction.WasPressedThisFrame() && canJump)
         {
+            StartCoroutine(isGroundedDelay());
             isJumping = true;
+            StopCoroutine(isGroundedDelay());
         }
-
-        /*if (IsGrounded())
-        {
-            //tdRigidBody.useGravity = true;
-            if (jumpAction.IsPressed())
-            {
-                //do thing
-                //JumpHandler(playerInput);
-                //Debug.Log("Jumping my action");
-            }
-            //Vector2 playerInput = new (InputAction.ReadValue<TValue>, InputAction.GetAxisRaw("Vertical"));
-        }
-        else 
-        {
-            //yVelocity.y = Mathf.MoveTowards(yVelocity.x, -jumpSpeed, jDeccleration * Time.deltaTime);
-            //transform.position += Time.deltaTime * (Vector3)yVelocity;
-            Debug.Log(velocity);
-        }*/
-
-
+        
 
         // The input from the player needs to be determined and
         // then passed in the to the MovementUpdate which should
@@ -156,10 +125,6 @@ public class PlayerController : MonoBehaviour
         {
             velocity.x += acceleration * playerInput.x * Time.deltaTime;
             velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
-
-            //velocity = Vector2.ClampMagnitude(velocity, maxSpeed);
-            //IsWalking();
-            //hVelocity.x = Mathf.Clamp(hVelocity.x, -maxSpeed, maxSpeed);
         }
         else
         {
@@ -167,19 +132,11 @@ public class PlayerController : MonoBehaviour
         }
         transform.position += Time.deltaTime * (Vector3)velocity;
 
-        //Debug.Log(playerInput.x);
-
-        //transform.Translate(playerInput * new Vector2(1f, 0f) * Time.deltaTime * acceleration * movementSpeed * Time.deltaTime);
-        //tdRigidBody.MovePosition(tdRigidBody.position + transform.playerInput.x)
-        //transform.Translate(playerInput * Time.deltaTime);
-        //velocity += Time.deltaTime * acceleration * playerInput;
-        //if ((hVelocity * playerInput.normalized) > 1f) { }
-        //Debug.Log(velocity);
     }
 
     private void FixedUpdate() 
     {
-        if (!isGrounded)
+        if (!isGrounded || groundcheckDelay)
         {
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
@@ -202,7 +159,6 @@ public class PlayerController : MonoBehaviour
         {
             canJump = true;
         }
-        //Debug.Log("isGrounded = " + isGrounded);
     }
 
     private void CheckForGround() 
@@ -232,7 +188,7 @@ public class PlayerController : MonoBehaviour
     public bool IsGrounded()
     {
         return isGrounded;
-        //return Physics2D.BoxCast(bCollider2D.bounds.center, bCollider2D.bounds.size, 0f, Vector3.down, 0.1f, TheGround);
+        //return Physics2D.BoxCast(bCollider2D.bounds.center, bCollider2D.bounds.size, 0f, Vector3.down, 0.65f, groundCheckMask);
     }
 
     public FacingDirection GetFacingDirection()
@@ -254,4 +210,42 @@ public class PlayerController : MonoBehaviour
 
         //Debug.Log("This delays I hope I hope");
     }
+
+    IEnumerator isGroundedDelay() 
+    {
+        groundcheckDelay = true;
+        yield return new WaitForSeconds(0.1f);
+        groundcheckDelay = false;
+    }
 }
+
+//old grounded check stuff, keeping cuz may be useful in the future
+/*if (IsGrounded())
+        {
+            //tdRigidBody.useGravity = true;
+            if (jumpAction.IsPressed())
+            {
+                //do thing
+                //JumpHandler(playerInput);
+                //Debug.Log("Jumping my action");
+            }
+            //Vector2 playerInput = new (InputAction.ReadValue<TValue>, InputAction.GetAxisRaw("Vertical"));
+        }
+        else 
+        {
+            //yVelocity.y = Mathf.MoveTowards(yVelocity.x, -jumpSpeed, jDeccleration * Time.deltaTime);
+            //transform.position += Time.deltaTime * (Vector3)yVelocity;
+            Debug.Log(velocity);
+        }*/
+
+//old movement function stuff, keeping cuz may be useful in the future
+//Debug.Log(playerInput.x);
+//transform.Translate(playerInput * new Vector2(1f, 0f) * Time.deltaTime * acceleration * movementSpeed * Time.deltaTime);
+//tdRigidBody.MovePosition(tdRigidBody.position + transform.playerInput.x)
+//transform.Translate(playerInput * Time.deltaTime);
+//velocity += Time.deltaTime * acceleration * playerInput;
+//if ((hVelocity * playerInput.normalized) > 1f) { }
+//Debug.Log(velocity);
+//velocity = Vector2.ClampMagnitude(velocity, maxSpeed);
+//IsWalking();
+//hVelocity.x = Mathf.Clamp(hVelocity.x, -maxSpeed, maxSpeed);
