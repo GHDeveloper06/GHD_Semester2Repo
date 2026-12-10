@@ -1,5 +1,6 @@
 using System.Collections;
 using System.ComponentModel.Design;
+using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,11 +30,9 @@ public class PlayerController : MonoBehaviour
     public float deccelerationTime = 0.15f;
 
     [Header("Vertical")]
-    [SerializeField]private float apexHeight = 1f;
-    [SerializeField]private float apexTime = 0.5f;
-    private bool jump1 = true;
-    private bool jump2 = false;
-    private bool jump3 = false;
+    public float apexHeight = 1f;
+    public float apexTime = 0.2f;
+    private float jStopWatch = 0;
 
     [Header("Ground Checking")]
     public BoxCollider2D bCollider2D;
@@ -106,31 +105,40 @@ public class PlayerController : MonoBehaviour
         {
             facing = FacingDirection.right;
         }
-
+        isJumpingStopwatch();
         if (jumpAction.WasPressedThisFrame() && canJump)
         {
             StartCoroutine(isGroundedDelay());
-            StopCoroutine(isGroundedDelay());
-        }
-        if (jumpAction.IsPressed() && canJump)
-        {
             isJumping = true;
+            StopCoroutine(isGroundedDelay());
+            //StartCoroutine(growJumpHeight());
         }
         if (jumpAction.WasReleasedThisFrame()) 
         {
             isJumping = false;
+            jStopWatch = 0;
         }
-
-
+        
         // The input from the player needs to be determined and
         // then passed in the to the MovementUpdate which should
         // manage the actual movement of the character.
-
 
         MovementUpdate(playerInput);
         IsWalking();
         Debug.Log("is grounded " + isGrounded);
     }
+
+    private void isJumpingStopwatch() 
+    {
+        if (isJumping == true && jStopWatch < 0.25f)
+        {
+            jStopWatch += Time.deltaTime;
+        }
+        else if (isJumping == true && jStopWatch >= 0.25f)
+        {
+            isJumping = false;
+        }
+    }   
 
     private void MovementUpdate(Vector2 playerInput)
     {
@@ -149,24 +157,7 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate() 
     {
-        //COnditionals for changing jump height
-        if (jump3 == true)
-        {
-            apexHeight = 3;
-            jumpVelocity = 1.985f * apexHeight / apexTime;
-        }
-        else if (jump2 == true)
-        {
-            apexHeight = 1.5f;
-            jumpVelocity = 1.985f * apexHeight / apexTime;
-        }
-        else if (jump1 == true) 
-        {
-            apexHeight = 1;
-            jumpVelocity = 1.985f * apexHeight / apexTime;
-        }
         
-
         if (!isGrounded && isJumping || groundcheckDelay)
         {
             velocity.y += gravity * Time.fixedDeltaTime;
@@ -186,26 +177,17 @@ public class PlayerController : MonoBehaviour
         else
         {
             velocity.y = 0;
+            canJump = true;
         }
 
         if (isJumping)
         {
-            StartCoroutine(growJumpHeight());
             velocity.y = jumpVelocity;
             canJump = false;
-            if (isGrounded && groundcheckDelay == false)
-            {
-                isJumping = false;
-            }
         }
         else if (isJumping == false && isGrounded == true)
         {
             canJump = true;
-        }
-        else
-        {
-            //stop coroutine
-            StopCoroutine(growJumpHeight());
         }
     }
 
@@ -264,20 +246,6 @@ public class PlayerController : MonoBehaviour
         groundcheckDelay = true;
         yield return new WaitForSeconds(0.1f);
         groundcheckDelay = false;
-    }
-
-    IEnumerator growJumpHeight() 
-    {
-        jump1 = true;
-        jump2 = false;
-        jump3 = false;
-        yield return new WaitForSeconds(0.5f);
-        jump2 = true;
-        jump1 = false;
-        yield return new WaitForSeconds(0.98f);
-        jump3 = true;
-        jump2 = false;
-        isJumping = false;
     }
 }
 
