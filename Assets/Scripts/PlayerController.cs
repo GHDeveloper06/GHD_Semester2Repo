@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.ComponentModel.Design;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
@@ -52,18 +53,8 @@ public class PlayerController : MonoBehaviour
     private bool isDashing = false;
 
     [Header("Sliding")]
-    private float slideAcceleration;
-    private float slideSpeedtime = 0.12f;
-
-    private float slideDecceleration;
-    private float slideSlowtime = 0.4f;
-
-    private bool isSliding = false;
-    public float slideSpeed = 8f;
-    private bool slideCancelWindow = false;
-
-    private float sStopWatch = 0;
-    private float slideCancelDuration = 0.5f;
+    [SerializeField] private bool isSliding = false;
+    [SerializeField] private float slideSpeed = 10f;
 
     [Header("Misc Movement")]
     private Vector2 velocity;
@@ -108,8 +99,8 @@ public class PlayerController : MonoBehaviour
         decceleration = maxSpeed / deccelerationTime;
 
         //calculate slide acceleration
-        slideAcceleration = slideSpeed / slideSpeedtime;
-        slideDecceleration = slideSpeed / slideSlowtime;
+        //slideAcceleration = slideSpeed / slideSpeedtime;
+        //slideDecceleration = slideSpeed / slideSlowtime;
 
 
         gravity = -1.985f * apexHeight / Mathf.Pow(apexTime, 1.985f);
@@ -121,7 +112,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        Debug.Log("player velocity is " + velocity);
+        //Debug.Log("player velocity is " + velocity);
         /*if (groundcheckDelay == false) 
         {
             CheckForGround();
@@ -131,12 +122,12 @@ public class PlayerController : MonoBehaviour
         playerInput = moveAction.ReadValue<Vector2>();
 
         //player press left
-        if (playerInput.x == -1f) 
+        if (playerInput.x == -1f && isSliding == false) 
         {
             facing = FacingDirection.left;
         }
         //player press right
-        if (playerInput.x == 1f) 
+        if (playerInput.x == 1f && isSliding == false) 
         {
             facing = FacingDirection.right;
         }
@@ -147,10 +138,7 @@ public class PlayerController : MonoBehaviour
         {
             StartCoroutine(isGroundedDelay());
             isJumping = true;
-            if (slideCancelWindow == true) 
-            {
-                StartCoroutine(slideCancelCoroutine());
-            }
+            
 
             StopCoroutine(isGroundedDelay());
             //StartCoroutine(growJumpHeight());
@@ -190,23 +178,21 @@ public class PlayerController : MonoBehaviour
         //Sliding Stuff --------------------------------------------
         if (slideAction.WasPressedThisFrame() && velocity.x >= (maxSpeed - 0.1) || slideAction.WasPressedThisFrame() && velocity.x <= (-maxSpeed + 0.1))
         {
-            //isSliding = true;
-            StartCoroutine(slideCoroutine());
+            isSliding = true;
+            SlidingMethod();
+            //StartCoroutine(slideCoroutine());
+            Debug.Log("player is sliding");
+            
         }
         if (slideAction.WasReleasedThisFrame()) 
         {
-            StopCoroutine(slideCoroutine());
+            //StopCoroutine(slideCoroutine());
             isSliding = false;
+            SlidingMethod();
         }
+        
         //encourage players to slide hop
-        if (isGrounded == true)
-        {
-            SlidingStopwatch();
-        }
-        else 
-        {
-            isSliding = false;
-        }
+
         //slideMethod();
 
         //----------------------------------------------------------
@@ -231,37 +217,7 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
         }
     }
-    #region Sliding
-    private void SlidingStopwatch()
-    {
-        if (isSliding == true)
-        {
-            sStopWatch += Time.deltaTime;
-        }
-        else 
-        {
-            sStopWatch = 0;
-        }
 
-        if (sStopWatch >= 0.2f && sStopWatch <= 0.3f)
-        {
-            slideCancelWindow = true;
-        }
-        else if (sStopWatch > 0.3f) 
-        {
-            slideCancelWindow = false;
-            maxSpeed = 6;
-        }
-    }
-
-    IEnumerator slideCancelCoroutine() 
-    {
-        maxSpeed = 8f;
-        yield return new WaitForSeconds(slideCancelDuration);
-        maxSpeed = 6f;
-        StopCoroutine(slideCancelCoroutine());
-    }
-    #endregion
 
     #region MoveGroundJump
     private void MovementUpdate(Vector2 playerInput)
@@ -425,12 +381,11 @@ public class PlayerController : MonoBehaviour
         isDashing = false;
         //velocity = playerInput * dashVelocity;
     }
-    
-    IEnumerator slideCoroutine() 
+
+    IEnumerator slideAcceleration() 
     {
-        isSliding = true;
-        float count = 0;
-        while (count <= 0.12f) 
+        float increase = 0;
+        while(increase < 0.3)
         {
             if (facing == FacingDirection.left)
             {
@@ -440,14 +395,41 @@ public class PlayerController : MonoBehaviour
             {
                 velocity.x = 1 * slideSpeed;
             }
-            count += Time.deltaTime;
+            increase += Time.deltaTime;
             yield return null;
         }
-        
-        velocity.x = Mathf.MoveTowards(velocity.x, 0, 0.4f * Time.deltaTime);
-        
     }
 
+    IEnumerator slideDecceleration() 
+    {
+        float decrease = 0;
+        while (decrease < 10) 
+        {
+            velocity.x = Mathf.MoveTowards(velocity.x, 0, 2 * Time.deltaTime);
+            decrease += Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    IEnumerator slideCoroutine() 
+    {
+        yield return StartCoroutine(slideAcceleration());
+        yield return StartCoroutine(slideDecceleration());
+    }
+
+    private void SlidingMethod() 
+    {
+        if (isSliding == true) 
+        {
+            StartCoroutine(slideCoroutine());
+        }
+        if (isSliding == false) 
+        {
+            StopCoroutine(slideCoroutine());
+            StopCoroutine(slideAcceleration());
+            StopCoroutine(slideDecceleration());
+        }
+    }
     /*private void slideMethod()
     {
         if (isSliding == true)
