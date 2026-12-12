@@ -46,7 +46,7 @@ public class PlayerController : MonoBehaviour
     public LayerMask groundCheckMask;
 
     [Header("Dashing")]
-    public float dashVelocity;
+    [SerializeField] private float dashVelocity = 15;
     private int dashCount = 2;
     [SerializeField] private int dashAmount = 2;
     private float dashCooldownTimer = 0;
@@ -54,7 +54,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("Sliding")]
     [SerializeField] private bool isSliding = false;
-    [SerializeField] private float slideSpeed = 10f;
+    [SerializeField] private float slideSpeed = 8f;
 
     [Header("Misc Movement")]
     private Vector2 velocity;
@@ -78,8 +78,8 @@ public class PlayerController : MonoBehaviour
     {
         moveAction = InputSystem.actions.FindAction("Move");
         jumpAction = InputSystem.actions.FindAction("Jump");
-        dashAction = InputSystem.actions.FindAction("Sprint");
-        slideAction = InputSystem.actions.FindAction("Crouch");
+        dashAction = InputSystem.actions.FindAction("Crouch");
+        slideAction = InputSystem.actions.FindAction("Sprint");
 
         animator2D = GetComponent<Animator>();
         body2D = GetComponent<Rigidbody2D>();
@@ -151,7 +151,7 @@ public class PlayerController : MonoBehaviour
         //------------------------------------------------------
 
         //Dashing Stuff -------------------------------------------
-        if (dashAction.WasPressedThisFrame() && dashAmount > 0) 
+        if (dashAction.WasPressedThisFrame() && dashAmount > 0 && !isGrounded) 
         {
             StartCoroutine(dashCoroutine());
             dashAmount -= 1;
@@ -178,8 +178,11 @@ public class PlayerController : MonoBehaviour
         //Sliding Stuff --------------------------------------------
         if (slideAction.WasPressedThisFrame() && velocity.x >= (maxSpeed - 0.1) || slideAction.WasPressedThisFrame() && velocity.x <= (-maxSpeed + 0.1))
         {
-            isSliding = true;
-            SlidingMethod();
+            if (isGrounded) 
+            {
+                isSliding = true;
+                SlidingMethod();
+            }
             //StartCoroutine(slideCoroutine());
             Debug.Log("player is sliding");
             
@@ -355,7 +358,7 @@ public class PlayerController : MonoBehaviour
     {
         isDashing = true;
         float timer = 0;
-        while (timer < 0.15) 
+        while (timer < 0.10) 
         {
             //if player not pressing direction, default to last pressed direction
             if (playerInput == new Vector2(0, 0)) 
@@ -385,7 +388,7 @@ public class PlayerController : MonoBehaviour
     IEnumerator slideAcceleration() 
     {
         float increase = 0;
-        while(increase < 0.3)
+        while(increase < 0.05)
         {
             if (facing == FacingDirection.left)
             {
@@ -403,9 +406,9 @@ public class PlayerController : MonoBehaviour
     IEnumerator slideDecceleration() 
     {
         float decrease = 0;
-        while (decrease < 10) 
+        while (decrease < 3) 
         {
-            velocity.x = Mathf.MoveTowards(velocity.x, 0, 2 * Time.deltaTime);
+            velocity.x = Mathf.MoveTowards(velocity.x, 0, 10 * Time.deltaTime);
             decrease += Time.deltaTime;
             yield return null;
         }
