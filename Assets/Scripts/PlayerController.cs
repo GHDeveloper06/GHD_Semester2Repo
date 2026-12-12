@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.ComponentModel.Design;
+using System.Runtime.CompilerServices;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
@@ -22,6 +24,7 @@ public class PlayerController : MonoBehaviour
     private InputAction moveAction;
     private InputAction jumpAction;
     private InputAction dashAction;
+    private InputAction slideAction;
     private Rigidbody2D body2D;
     public Vector2 playerInput;
 
@@ -52,7 +55,7 @@ public class PlayerController : MonoBehaviour
     private float slideAcceleration;
     private float slideSpeedtime = 0.12f;
 
-    private float slideDeceleration;
+    private float slideDecceleration;
     private float slideSlowtime = 0.4f;
 
     private bool isSliding = false;
@@ -81,6 +84,7 @@ public class PlayerController : MonoBehaviour
         moveAction = InputSystem.actions.FindAction("Move");
         jumpAction = InputSystem.actions.FindAction("Jump");
         dashAction = InputSystem.actions.FindAction("Sprint");
+        slideAction = InputSystem.actions.FindAction("Crouch");
 
         animator2D = GetComponent<Animator>();
         body2D = GetComponent<Rigidbody2D>();
@@ -92,10 +96,16 @@ public class PlayerController : MonoBehaviour
         //turn on input map
         InputActions.FindActionMap("Player").Enable();
 
+        //turn off gravity
         body2D.gravityScale = 0f;
+
+        //calculate grounded acceleration
         acceleration = maxSpeed / accelerationTime; // a = delta V / delta T
         decceleration = maxSpeed / deccelerationTime;
 
+        //calculate slide acceleration
+        slideAcceleration = slideSpeed / slideSpeedtime;
+        slideDecceleration = slideSpeed / slideSlowtime;
 
 
         gravity = -1.985f * apexHeight / Mathf.Pow(apexTime, 1.985f);
@@ -107,6 +117,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        Debug.Log("player velocity is " + velocity);
         /*if (groundcheckDelay == false) 
         {
             CheckForGround();
@@ -125,6 +136,8 @@ public class PlayerController : MonoBehaviour
         {
             facing = FacingDirection.right;
         }
+
+        //Jumping Stuff --------------------------------------------
         isJumpingStopwatch();
         if (jumpAction.WasPressedThisFrame() && canJump)
         {
@@ -138,6 +151,9 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
             jStopWatch = 0;
         }
+        //------------------------------------------------------
+
+        //Dashing Stuff -------------------------------------------
         if (dashAction.WasPressedThisFrame() && dashAmount > 0) 
         {
             StartCoroutine(dashCoroutine());
@@ -151,7 +167,6 @@ public class PlayerController : MonoBehaviour
                 StopCoroutine(dashCoroutine());
             }
         }
-        
         if (isDashing == false && dashAmount < dashCount) 
         {
             dashCooldownTimer += Time.deltaTime;
@@ -160,9 +175,22 @@ public class PlayerController : MonoBehaviour
                 dashAmount += 1;
                 dashCooldownTimer = 0;
             }
-
         }
-        
+        //------------------------------------------------------
+
+        //Sliding Stuff --------------------------------------------
+        if (slideAction.WasPressedThisFrame() && velocity.x >= (maxSpeed - 0.1) || slideAction.WasPressedThisFrame() && velocity.x <= (-maxSpeed + 0.1))
+        {
+            isSliding = true;
+        }
+        if (slideAction.WasReleasedThisFrame()) 
+        {
+            isSliding = false;
+        }
+        slideMethod();
+
+        //----------------------------------------------------------
+
         // The input from the player needs to be determined and
         // then passed in the to the MovementUpdate which should
         // manage the actual movement of the character.
@@ -186,7 +214,7 @@ public class PlayerController : MonoBehaviour
 
     private void MovementUpdate(Vector2 playerInput)
     {
-        if (playerInput.x != 0 && isDashing == false)
+        if (playerInput.x != 0 && isDashing == false && isSliding == false)
         {
             if (isGrounded == true)
             {
@@ -202,9 +230,28 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            velocity.x = Mathf.MoveTowards(velocity.x, 0, decceleration * Time.deltaTime);
+            if (isSliding == false) 
+            {
+                velocity.x = Mathf.MoveTowards(velocity.x, 0, decceleration * Time.deltaTime);
+            }
         }
         transform.position += Time.deltaTime * (Vector3)velocity;
+    }
+
+    private void slideMethod() 
+    {
+        if (isSliding == true) 
+        {
+            if (facing == FacingDirection.right)
+            {
+                velocity.x = Mathf.MoveTowards(velocity.x, slideSpeed, slideAcceleration * Time.deltaTime);
+            }
+            if (facing == FacingDirection.left)
+            {
+                velocity.x = Mathf.MoveTowards(velocity.x, -slideSpeed, slideAcceleration * Time.deltaTime);
+            }
+
+        }
 
     }
 
