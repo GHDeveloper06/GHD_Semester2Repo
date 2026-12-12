@@ -29,7 +29,7 @@ public class PlayerController : MonoBehaviour
     public Vector2 playerInput;
 
     [Header("Horizontal")]
-    public float maxSpeed = 6f;
+    [SerializeField] private float maxSpeed = 6f;
     public float accelerationTime = 0.25f;
     public float deccelerationTime = 0.15f;
 
@@ -60,6 +60,10 @@ public class PlayerController : MonoBehaviour
 
     private bool isSliding = false;
     public float slideSpeed = 8f;
+    private bool slideCancelWindow = false;
+
+    private float sStopWatch = 0;
+    private float slideCancelDuration = 0.5f;
 
     [Header("Misc Movement")]
     private Vector2 velocity;
@@ -143,6 +147,11 @@ public class PlayerController : MonoBehaviour
         {
             StartCoroutine(isGroundedDelay());
             isJumping = true;
+            if (slideCancelWindow == true) 
+            {
+                StartCoroutine(slideCancelCoroutine());
+            }
+
             StopCoroutine(isGroundedDelay());
             //StartCoroutine(growJumpHeight());
         }
@@ -181,13 +190,24 @@ public class PlayerController : MonoBehaviour
         //Sliding Stuff --------------------------------------------
         if (slideAction.WasPressedThisFrame() && velocity.x >= (maxSpeed - 0.1) || slideAction.WasPressedThisFrame() && velocity.x <= (-maxSpeed + 0.1))
         {
-            isSliding = true;
+            //isSliding = true;
+            StartCoroutine(slideCoroutine());
         }
         if (slideAction.WasReleasedThisFrame()) 
         {
+            StopCoroutine(slideCoroutine());
             isSliding = false;
         }
-        slideMethod();
+        //encourage players to slide hop
+        if (isGrounded == true)
+        {
+            SlidingStopwatch();
+        }
+        else 
+        {
+            isSliding = false;
+        }
+        //slideMethod();
 
         //----------------------------------------------------------
 
@@ -210,8 +230,40 @@ public class PlayerController : MonoBehaviour
         {
             isJumping = false;
         }
-    }   
+    }
+    #region Sliding
+    private void SlidingStopwatch()
+    {
+        if (isSliding == true)
+        {
+            sStopWatch += Time.deltaTime;
+        }
+        else 
+        {
+            sStopWatch = 0;
+        }
 
+        if (sStopWatch >= 0.2f && sStopWatch <= 0.3f)
+        {
+            slideCancelWindow = true;
+        }
+        else if (sStopWatch > 0.3f) 
+        {
+            slideCancelWindow = false;
+            maxSpeed = 6;
+        }
+    }
+
+    IEnumerator slideCancelCoroutine() 
+    {
+        maxSpeed = 8f;
+        yield return new WaitForSeconds(slideCancelDuration);
+        maxSpeed = 6f;
+        StopCoroutine(slideCancelCoroutine());
+    }
+    #endregion
+
+    #region MoveGroundJump
     private void MovementUpdate(Vector2 playerInput)
     {
         if (playerInput.x != 0 && isDashing == false && isSliding == false)
@@ -236,23 +288,6 @@ public class PlayerController : MonoBehaviour
             }
         }
         transform.position += Time.deltaTime * (Vector3)velocity;
-    }
-
-    private void slideMethod() 
-    {
-        if (isSliding == true) 
-        {
-            if (facing == FacingDirection.right)
-            {
-                velocity.x = Mathf.MoveTowards(velocity.x, slideSpeed, slideAcceleration * Time.deltaTime);
-            }
-            if (facing == FacingDirection.left)
-            {
-                velocity.x = Mathf.MoveTowards(velocity.x, -slideSpeed, slideAcceleration * Time.deltaTime);
-            }
-
-        }
-
     }
 
     private void FixedUpdate() 
@@ -330,7 +365,9 @@ public class PlayerController : MonoBehaviour
         return isGrounded;
         //return Physics2D.BoxCast(bCollider2D.bounds.center, bCollider2D.bounds.size, 0f, Vector3.down, 0.65f, groundCheckMask);
     }
+    #endregion
 
+    
     public FacingDirection GetFacingDirection()
     {
         return facing;
@@ -388,11 +425,49 @@ public class PlayerController : MonoBehaviour
         isDashing = false;
         //velocity = playerInput * dashVelocity;
     }
-
-    private void dashMethod()
+    
+    IEnumerator slideCoroutine() 
     {
-        velocity = playerInput * dashVelocity;
+        isSliding = true;
+        float count = 0;
+        while (count <= 0.12f) 
+        {
+            if (facing == FacingDirection.left)
+            {
+                velocity.x = -1 * slideSpeed;
+            }
+            if (facing == FacingDirection.right)
+            {
+                velocity.x = 1 * slideSpeed;
+            }
+            count += Time.deltaTime;
+            yield return null;
+        }
+        
+        velocity.x = Mathf.MoveTowards(velocity.x, 0, 0.4f * Time.deltaTime);
+        
     }
+
+    /*private void slideMethod()
+    {
+        if (isSliding == true)
+        {
+            if (facing == FacingDirection.right)
+            {
+                velocity.x = Mathf.MoveTowards(velocity.x, slideSpeed, slideAcceleration * Time.deltaTime);
+            }
+            if (facing == FacingDirection.left)
+            {
+                velocity.x = Mathf.MoveTowards(velocity.x, -slideSpeed, slideAcceleration * Time.deltaTime);
+            }
+
+        }
+    }*/
+
+    //private void dashMethod()
+    //{
+      //  velocity = playerInput * dashVelocity;
+    //}
 }
 
 //old grounded check stuff, keeping cuz may be useful in the future
