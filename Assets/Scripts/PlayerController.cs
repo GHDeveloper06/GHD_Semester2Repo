@@ -21,11 +21,12 @@ public class PlayerController : MonoBehaviour
     public InputActionAsset InputActions;
     private InputAction moveAction;
     private InputAction jumpAction;
+    private InputAction dashAction;
     private Rigidbody2D body2D;
     public Vector2 playerInput;
 
     [Header("Horizontal")]
-    public float maxSpeed = 5f;
+    public float maxSpeed = 6f;
     public float accelerationTime = 0.25f;
     public float deccelerationTime = 0.15f;
 
@@ -46,6 +47,7 @@ public class PlayerController : MonoBehaviour
 
     private float gravity;
     private float jumpVelocity;
+    public float dashVelocity;
     private float terminalVelocity;
     private bool groundcheckDelay = false;
 
@@ -54,6 +56,7 @@ public class PlayerController : MonoBehaviour
     private bool isGrounded = false;
     private bool isJumping = false;
     private bool canJump = true;
+    private bool isDashing = false;
 
     private FacingDirection facing = FacingDirection.right;
 
@@ -63,6 +66,7 @@ public class PlayerController : MonoBehaviour
     {
         moveAction = InputSystem.actions.FindAction("Move");
         jumpAction = InputSystem.actions.FindAction("Jump");
+        dashAction = InputSystem.actions.FindAction("Sprint");
 
         animator2D = GetComponent<Animator>();
         body2D = GetComponent<Rigidbody2D>();
@@ -118,6 +122,18 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
             jStopWatch = 0;
         }
+        if (dashAction.WasPressedThisFrame()) 
+        {
+            StartCoroutine(dashCoroutine());
+            Debug.Log("player pressed dash");
+        }
+        if (dashAction.WasReleasedThisFrame()) 
+        {
+            if (isDashing == false)
+            {
+                StopCoroutine(dashCoroutine());
+            }
+        }
         
         // The input from the player needs to be determined and
         // then passed in the to the MovementUpdate which should
@@ -125,7 +141,7 @@ public class PlayerController : MonoBehaviour
 
         MovementUpdate(playerInput);
         IsWalking();
-        Debug.Log("is grounded " + isGrounded);
+        //Debug.Log("is grounded " + isGrounded);
     }
 
     private void isJumpingStopwatch() 
@@ -142,10 +158,19 @@ public class PlayerController : MonoBehaviour
 
     private void MovementUpdate(Vector2 playerInput)
     {
-        if (playerInput.x != 0)
+        if (playerInput.x != 0 && isDashing == false)
         {
-            velocity.x += acceleration * playerInput.x * Time.deltaTime;
+            if (isGrounded == true)
+            {
+                velocity.x += acceleration * playerInput.x * Time.deltaTime;
+                
+            }
+            else 
+            {
+                velocity.x += acceleration * 2 * playerInput.x * Time.deltaTime;
+            }
             velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
+
         }
         else
         {
@@ -157,35 +182,45 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate() 
     {
-        
+
         if (!isGrounded && isJumping || groundcheckDelay)
         {
-            velocity.y += gravity * Time.fixedDeltaTime;
-            velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
-            StartCoroutine(CoyoteTime());
-            //canJump = false;
-            StopCoroutine(CoyoteTime());
+            if (isDashing == false)
+            {
+                //make handling better in the air
+                velocity.y += gravity * Time.fixedDeltaTime;
+                velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+                StartCoroutine(CoyoteTime());
+                //canJump = false;
+                StopCoroutine(CoyoteTime());
+            }
         }
-        else if (!isGrounded) 
+        else if (!isGrounded)
         {
-            velocity.y += gravity * Time.fixedDeltaTime;
-            velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
-            StartCoroutine(CoyoteTime());
+            if (isDashing == false) 
+            {
+                velocity.y += gravity * Time.fixedDeltaTime;
+                velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+                StartCoroutine(CoyoteTime());
             //canJump = false;
-            StopCoroutine(CoyoteTime());
+                StopCoroutine(CoyoteTime()); 
+            }
         }
         else
         {
-            velocity.y = 0;
-            canJump = true;
+            if (isDashing == false)
+            {
+                velocity.y = 0;
+                canJump = true;
+            }
         }
 
-        if (isJumping)
+        if (isJumping && isDashing == false)
         {
             velocity.y = jumpVelocity;
             canJump = false;
         }
-        else if (isJumping == false && isGrounded == true)
+        else if (isJumping == false && isGrounded == true && isDashing == false)
         {
             canJump = true;
         }
@@ -246,6 +281,42 @@ public class PlayerController : MonoBehaviour
         groundcheckDelay = true;
         yield return new WaitForSeconds(0.1f);
         groundcheckDelay = false;
+    }
+
+    IEnumerator dashCoroutine()
+    {
+        isDashing = true;
+        float timer = 0;
+        while (timer < 0.15) 
+        {
+            //if player not pressing direction, default to last pressed direction
+            if (playerInput == new Vector2(0, 0)) 
+            {
+                if (facing == FacingDirection.left) 
+                {
+                    velocity.x = -1 * dashVelocity;
+                }
+                if (facing == FacingDirection.right) 
+                {
+                    velocity.x = 1 * dashVelocity;
+                }
+            }
+            else 
+            {
+                velocity = playerInput * dashVelocity;
+            }
+            
+            timer += 1 * Time.deltaTime;
+            //Debug.Log(timer);
+            yield return null;
+        }
+        isDashing = false;
+        //velocity = playerInput * dashVelocity;
+    }
+
+    private void dashMethod()
+    {
+        velocity = playerInput * dashVelocity;
     }
 }
 
