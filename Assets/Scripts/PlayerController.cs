@@ -41,7 +41,25 @@ public class PlayerController : MonoBehaviour
     public Vector2 groundCheckSize = new(0.5f, 0.1f);
     public LayerMask groundCheckMask;
 
+    [Header("Dashing")]
+    public float dashVelocity;
+    private int dashCount = 2;
+    [SerializeField] private int dashAmount = 2;
+    private float dashCooldownTimer = 0;
+    private bool isDashing = false;
+
+    [Header("Sliding")]
+    private float slideAcceleration;
+    private float slideSpeedtime = 0.12f;
+
+    private float slideDeceleration;
+    private float slideSlowtime = 0.4f;
+
+    private bool isSliding = false;
+    public float slideSpeed = 8f;
+
     [Header("Misc Movement")]
+    private Vector2 velocity;
     private float acceleration;
     private float decceleration;
 
@@ -50,18 +68,10 @@ public class PlayerController : MonoBehaviour
     private float terminalVelocity;
     private bool groundcheckDelay = false;
 
-    public float dashVelocity;
-    private int dashCount = 2;
-    [SerializeField] private int dashAmount = 2;
-    private float dashCooldownTimer = 0;
-
-    private Vector2 velocity;
-
     private bool isGrounded = false;
     private bool isJumping = false;
     private bool canJump = true;
-    private bool isDashing = false;
-
+    
     private FacingDirection facing = FacingDirection.right;
 
     private Keyboard keyboard;
@@ -85,6 +95,8 @@ public class PlayerController : MonoBehaviour
         body2D.gravityScale = 0f;
         acceleration = maxSpeed / accelerationTime; // a = delta V / delta T
         decceleration = maxSpeed / deccelerationTime;
+
+
 
         gravity = -1.985f * apexHeight / Mathf.Pow(apexTime, 1.985f);
         jumpVelocity = 1.985f * apexHeight / apexTime;
