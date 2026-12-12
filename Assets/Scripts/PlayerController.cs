@@ -47,9 +47,13 @@ public class PlayerController : MonoBehaviour
 
     private float gravity;
     private float jumpVelocity;
-    public float dashVelocity;
     private float terminalVelocity;
     private bool groundcheckDelay = false;
+
+    public float dashVelocity;
+    private int dashCount = 2;
+    [SerializeField] private int dashAmount = 2;
+    private float dashCooldownTimer = 0;
 
     private Vector2 velocity;
 
@@ -122,9 +126,10 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
             jStopWatch = 0;
         }
-        if (dashAction.WasPressedThisFrame()) 
+        if (dashAction.WasPressedThisFrame() && dashAmount > 0) 
         {
             StartCoroutine(dashCoroutine());
+            dashAmount -= 1;
             Debug.Log("player pressed dash");
         }
         if (dashAction.WasReleasedThisFrame()) 
@@ -133,6 +138,17 @@ public class PlayerController : MonoBehaviour
             {
                 StopCoroutine(dashCoroutine());
             }
+        }
+        
+        if (isDashing == false && dashAmount < dashCount) 
+        {
+            dashCooldownTimer += Time.deltaTime;
+            if (dashCooldownTimer > 3.5f) 
+            {
+                dashAmount += 1;
+                dashCooldownTimer = 0;
+            }
+
         }
         
         // The input from the player needs to be determined and
