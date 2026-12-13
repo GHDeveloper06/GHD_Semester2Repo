@@ -39,6 +39,7 @@ public class PlayerController : MonoBehaviour
     public float apexHeight = 1f;
     public float apexTime = 0.2f;
     private float jStopWatch = 0;
+    private float hasJumpedtracker = 2;
 
     [Header("Ground Checking")]
     public BoxCollider2D bCollider2D;
@@ -136,10 +137,11 @@ public class PlayerController : MonoBehaviour
         if (jumpAction.WasPressedThisFrame() && canJump)
         {
             StartCoroutine(isGroundedDelay());
-            
+
+            hasJumpedtracker = 1;
             bhopJump++;
             isJumping = true;
-            
+            animator2D.SetBool("IsJumpingAnim", true);
 
             StopCoroutine(isGroundedDelay());
             //StartCoroutine(growJumpHeight());
@@ -148,6 +150,7 @@ public class PlayerController : MonoBehaviour
         {
             isJumping = false;
             jStopWatch = 0;
+            animator2D.SetBool("IsJumpingAnim", false);
         }
         //------------------------------------------------------
 
@@ -156,13 +159,15 @@ public class PlayerController : MonoBehaviour
         {
             StartCoroutine(dashCoroutine());
             dashAmount -= 1;
-            Debug.Log("player pressed dash");
+            animator2D.SetBool("IsDashingAnim", true);
+            //Debug.Log("player pressed dash");
         }
         if (dashAction.WasReleasedThisFrame()) 
         {
             if (isDashing == false)
             {
                 StopCoroutine(dashCoroutine());
+                animator2D.SetBool("IsDashingAnim", false);
             }
         }
         if (isDashing == false && dashAmount < dashCount) 
@@ -173,6 +178,7 @@ public class PlayerController : MonoBehaviour
                 dashAmount += 1;
                 dashCooldownTimer = 0;
             }
+            animator2D.SetBool("IsDashingAnim", false);
         }
         //------------------------------------------------------
 
@@ -185,6 +191,7 @@ public class PlayerController : MonoBehaviour
                 startBhop = true;
                 SlidingMethod();
                 bhopSlide++;
+                animator2D.SetBool("IsSlidingAnim", true);
             }
             //StartCoroutine(slideCoroutine());
             Debug.Log("player is sliding");
@@ -195,6 +202,7 @@ public class PlayerController : MonoBehaviour
             //StopCoroutine(slideCoroutine());
             isSliding = false;
             SlidingMethod();
+            animator2D.SetBool("IsSlidingAnim", false);
         }
         bHop();
         
@@ -222,6 +230,7 @@ public class PlayerController : MonoBehaviour
         else if (isJumping == true && jStopWatch >= 0.25f)
         {
             isJumping = false;
+            animator2D.SetBool("IsJumpingAnim", false);
         }
     }
 
@@ -307,7 +316,7 @@ public class PlayerController : MonoBehaviour
         {
             if (isDashing == false) 
             {
-                velocity.y += (gravity/2) * Time.fixedDeltaTime;
+                velocity.y += (gravity/hasJumpedtracker) * Time.fixedDeltaTime;
                 velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
                 StartCoroutine(CoyoteTime());
             //canJump = false;
@@ -320,6 +329,7 @@ public class PlayerController : MonoBehaviour
             {
                 velocity.y = 0;
                 canJump = true;
+                hasJumpedtracker = 1.5f;
             }
         }
 
@@ -348,15 +358,6 @@ public class PlayerController : MonoBehaviour
     public bool IsWalking()
     {
         return velocity.x != 0;
-        /*if (playerInput.x != 0) 
-        {
-            return true;
-        }
-        else 
-        {
-            return false;
-        }*/
-        
     }
     public bool IsGrounded()
     {
@@ -380,7 +381,7 @@ public class PlayerController : MonoBehaviour
     {
         //float timer = 0;
 
-        yield return new WaitForSeconds(0.1f);
+        yield return new WaitForSeconds(0.05f);
         canJump = false;
 
         //Debug.Log("This delays I hope I hope");
