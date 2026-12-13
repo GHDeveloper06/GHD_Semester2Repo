@@ -30,9 +30,10 @@ public class PlayerController : MonoBehaviour
     public Vector2 playerInput;
 
     [Header("Horizontal")]
-    [SerializeField] private float maxSpeed = 6f;
-    public float accelerationTime = 0.25f;
-    public float deccelerationTime = 0.15f;
+    [SerializeField] private float maxSpeed = 5f;
+    private float speedLimit = 9f;
+    [SerializeField] private float accelerationTime = 0.25f;
+    [SerializeField] private float deccelerationTime = 0.15f;
 
     [Header("Vertical")]
     public float apexHeight = 1f;
@@ -54,7 +55,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("Sliding")]
     [SerializeField] private bool isSliding = false;
-    [SerializeField] private float slideSpeed = 8f;
+    [SerializeField] private float slideSpeed = 10f;
 
     [Header("Misc Movement")]
     private Vector2 velocity;
@@ -69,6 +70,9 @@ public class PlayerController : MonoBehaviour
     private bool isGrounded = false;
     private bool isJumping = false;
     private bool canJump = true;
+
+    private int bhopJump = 0;
+    private int bhopSlide = 1;
     
     private FacingDirection facing = FacingDirection.right;
 
@@ -98,11 +102,6 @@ public class PlayerController : MonoBehaviour
         acceleration = maxSpeed / accelerationTime; // a = delta V / delta T
         decceleration = maxSpeed / deccelerationTime;
 
-        //calculate slide acceleration
-        //slideAcceleration = slideSpeed / slideSpeedtime;
-        //slideDecceleration = slideSpeed / slideSlowtime;
-
-
         gravity = -1.985f * apexHeight / Mathf.Pow(apexTime, 1.985f);
         jumpVelocity = 1.985f * apexHeight / apexTime;
         terminalVelocity = gravity;
@@ -112,7 +111,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        //Debug.Log("player velocity is " + velocity);
+        Debug.Log("player velocity is " + velocity);
         /*if (groundcheckDelay == false) 
         {
             CheckForGround();
@@ -137,6 +136,8 @@ public class PlayerController : MonoBehaviour
         if (jumpAction.WasPressedThisFrame() && canJump)
         {
             StartCoroutine(isGroundedDelay());
+            startBhop = true;
+            bhopJump++;
             isJumping = true;
             
 
@@ -182,6 +183,7 @@ public class PlayerController : MonoBehaviour
             {
                 isSliding = true;
                 SlidingMethod();
+                bhopSlide++;
             }
             //StartCoroutine(slideCoroutine());
             Debug.Log("player is sliding");
@@ -193,6 +195,7 @@ public class PlayerController : MonoBehaviour
             isSliding = false;
             SlidingMethod();
         }
+        bHop();
         
         //encourage players to slide hop
 
@@ -221,6 +224,43 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private float decayTimer = 0;
+    private float graceTimer = 0;
+    private bool startBhop = false;
+    private void bHop() 
+    {
+        if (bhopSlide == (bhopJump + 1))
+        {
+            if (maxSpeed < speedLimit && startBhop == true)
+            {
+                maxSpeed++;
+            }
+            if (startBhop == true) 
+            {
+                startBhop = false;
+                graceTimer = 0;
+                decayTimer = 0;
+            }
+        }
+        else if (bhopSlide >= (bhopJump + 2) || bhopSlide + 1 <= (bhopJump))
+        {
+            bhopSlide = 1;
+            bhopJump = 0;
+        }
+        if (maxSpeed > 5)
+        {
+            graceTimer += Time.deltaTime;
+            if (graceTimer >= 5f) 
+            {
+                decayTimer += 0.5f * Time.deltaTime;
+            }
+            maxSpeed -= decayTimer;
+        }
+        if (maxSpeed < 5) 
+        {
+            maxSpeed = 5;
+        }
+    }
 
     #region MoveGroundJump
     private void MovementUpdate(Vector2 playerInput)
@@ -230,14 +270,13 @@ public class PlayerController : MonoBehaviour
             if (isGrounded == true)
             {
                 velocity.x += acceleration * playerInput.x * Time.deltaTime;
-                
             }
             else 
             {
+                //improve handling slightly in the air
                 velocity.x += acceleration * 2 * playerInput.x * Time.deltaTime;
             }
             velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
-
         }
         else
         {
@@ -256,7 +295,6 @@ public class PlayerController : MonoBehaviour
         {
             if (isDashing == false)
             {
-                //make handling better in the air
                 velocity.y += gravity * Time.fixedDeltaTime;
                 velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
                 StartCoroutine(CoyoteTime());
@@ -268,7 +306,7 @@ public class PlayerController : MonoBehaviour
         {
             if (isDashing == false) 
             {
-                velocity.y += gravity * Time.fixedDeltaTime;
+                velocity.y += (gravity/2) * Time.fixedDeltaTime;
                 velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
                 StartCoroutine(CoyoteTime());
             //canJump = false;
@@ -358,7 +396,7 @@ public class PlayerController : MonoBehaviour
     {
         isDashing = true;
         float timer = 0;
-        while (timer < 0.10) 
+        while (timer < 0.15) 
         {
             //if player not pressing direction, default to last pressed direction
             if (playerInput == new Vector2(0, 0)) 
@@ -392,11 +430,11 @@ public class PlayerController : MonoBehaviour
         {
             if (facing == FacingDirection.left)
             {
-                velocity.x = -1 * slideSpeed;
+                velocity.x = -1 * slideSpeed + maxSpeed - 5f;
             }
             if (facing == FacingDirection.right)
             {
-                velocity.x = 1 * slideSpeed;
+                velocity.x = 1 * slideSpeed + maxSpeed - 5f;
             }
             increase += Time.deltaTime;
             yield return null;
@@ -408,7 +446,7 @@ public class PlayerController : MonoBehaviour
         float decrease = 0;
         while (decrease < 3) 
         {
-            velocity.x = Mathf.MoveTowards(velocity.x, 0, 10 * Time.deltaTime);
+            velocity.x = Mathf.MoveTowards(velocity.x, 0, (12f - (maxSpeed/2)) * Time.deltaTime);
             decrease += Time.deltaTime;
             yield return null;
         }
