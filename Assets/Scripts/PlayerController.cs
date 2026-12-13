@@ -136,7 +136,7 @@ public class PlayerController : MonoBehaviour
         if (jumpAction.WasPressedThisFrame() && canJump)
         {
             StartCoroutine(isGroundedDelay());
-            startBhop = true;
+            
             bhopJump++;
             isJumping = true;
             
@@ -182,6 +182,7 @@ public class PlayerController : MonoBehaviour
             if (isGrounded) 
             {
                 isSliding = true;
+                startBhop = true;
                 SlidingMethod();
                 bhopSlide++;
             }
@@ -229,7 +230,7 @@ public class PlayerController : MonoBehaviour
     private bool startBhop = false;
     private void bHop() 
     {
-        if (bhopSlide == (bhopJump + 1))
+        if (bhopSlide == (bhopJump))
         {
             if (maxSpeed < speedLimit && startBhop == true)
             {
@@ -242,7 +243,7 @@ public class PlayerController : MonoBehaviour
                 decayTimer = 0;
             }
         }
-        else if (bhopSlide >= (bhopJump + 2) || bhopSlide + 1 <= (bhopJump))
+        else if (bhopSlide > (bhopJump + 1) || (bhopSlide + 1) < (bhopJump))
         {
             bhopSlide = 1;
             bhopJump = 0;
@@ -250,11 +251,11 @@ public class PlayerController : MonoBehaviour
         if (maxSpeed > 5)
         {
             graceTimer += Time.deltaTime;
-            if (graceTimer >= 5f) 
+            if (graceTimer >= 2.5f) 
             {
                 decayTimer += 0.5f * Time.deltaTime;
             }
-            maxSpeed -= decayTimer;
+            maxSpeed -= decayTimer * 0.5f;
         }
         if (maxSpeed < 5) 
         {
