@@ -19,6 +19,19 @@ public class PlayerController : MonoBehaviour
     [Header("Animation Stuff")]
     private Animator animator2D;
 
+    [Header("AudioJungle")]//i know the way im doing sound is unoptimal but im feeling extra lazy rn
+    public AudioSource AudioSource;
+    public AudioClip jumpSound1;
+    public AudioClip jumpSound2;
+    public AudioClip jumpSound3;
+    private int jumpAlternator = 3;
+    public AudioClip gruntSound1;
+    public AudioClip gruntSound2;
+    public AudioClip gruntSound3;
+    private int gruntAlternator = 3;
+    public AudioClip jermaKartSound;
+    public AudioClip AirDashRechargeSound;
+
     [Header("References")]
     //get access to input map
     public InputActionAsset InputActions;
@@ -107,7 +120,7 @@ public class PlayerController : MonoBehaviour
         jumpVelocity = 1.985f * apexHeight / apexTime;
         terminalVelocity = gravity;
 
-        keyboard = Keyboard.current;
+        //keyboard = Keyboard.current;
     }
 
     void Update()
@@ -142,6 +155,27 @@ public class PlayerController : MonoBehaviour
             bhopJump++;
             isJumping = true;
             animator2D.SetBool("IsJumpingAnim", true);
+            jumpAlternator++;
+            if (jumpAlternator > 3) 
+            {
+                jumpAlternator = 1;
+            }
+
+            if (jumpAlternator == 1) 
+            {
+                AudioSource.clip = jumpSound1;
+                AudioSource.Play();
+            }
+            else if (jumpAlternator == 2)
+            {
+                AudioSource.clip = jumpSound2;
+                AudioSource.Play();
+            }
+            else if (jumpAlternator == 3)
+            {
+                AudioSource.clip = jumpSound3;
+                AudioSource.Play();
+            }
 
             StopCoroutine(isGroundedDelay());
             //StartCoroutine(growJumpHeight());
@@ -151,10 +185,12 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
             jStopWatch = 0;
             animator2D.SetBool("IsJumpingAnim", false);
+           
         }
         //------------------------------------------------------
 
         //Dashing Stuff -------------------------------------------
+
         if (dashAction.WasPressedThisFrame() && dashAmount > 0 && !isGrounded) 
         {
             StartCoroutine(dashCoroutine());
@@ -168,6 +204,7 @@ public class PlayerController : MonoBehaviour
             {
                 StopCoroutine(dashCoroutine());
                 animator2D.SetBool("IsDashingAnim", false);
+                AudioSource.PlayOneShot(gruntSound1);
             }
         }
         if (isDashing == false && dashAmount < dashCount) 
@@ -177,6 +214,7 @@ public class PlayerController : MonoBehaviour
             {
                 dashAmount += 1;
                 dashCooldownTimer = 0;
+                AudioSource.PlayOneShot(AirDashRechargeSound);
             }
             animator2D.SetBool("IsDashingAnim", false);
         }
@@ -192,6 +230,8 @@ public class PlayerController : MonoBehaviour
                 SlidingMethod();
                 bhopSlide++;
                 animator2D.SetBool("IsSlidingAnim", true);
+                AudioSource.clip = jermaKartSound;
+                AudioSource.Play();
             }
             //StartCoroutine(slideCoroutine());
             Debug.Log("player is sliding");
@@ -203,6 +243,11 @@ public class PlayerController : MonoBehaviour
             isSliding = false;
             SlidingMethod();
             animator2D.SetBool("IsSlidingAnim", false);
+            if (AudioSource.clip == jermaKartSound) 
+            {
+                AudioSource.Stop();
+            }
+            
         }
         bHop();
         
